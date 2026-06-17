@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스마트 환기 지수 알리미</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+        .status-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .time-stamp {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .data-card {
+            background: #fff;
+            border: 1px solid #edf2f7;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .data-card label {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+        .data-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .result-area {
+            background-color: #fff;
+            border-left: 5px solid #3b82f6;
+            padding: 15px;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.5;
+        }
+        .test-panel {
+            margin-top: 30px;
+            border-top: 1px dashed #cbd5e1;
+            padding-top: 20px;
+        }
+        .test-panel h3 {
+            font-size: 15px;
+            color: #475569;
+            margin-bottom: 15px;
+        }
+        .slider-group {
+            margin-bottom: 15px;
+        }
+        .slider-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #475569;
+            margin-bottom: 5px;
+        }
+        input[type="range"] {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>스마트 환기 지수 알리미</h1>
+    <p class="subtitle">실시간 대기 상태를 분석하여 최적의 환기 시점을 알려줍니다.</p>
+
+    <div class="status-box">
+        <div class="time-stamp" id="liveTime">[-] 모니터링 대기 중...</div>
+        
+        <div class="data-grid">
+            <div class="data-card">
+                <label>실내 CO2</label>
+                <span class="data-value" id="valCo2">1200</span> ppm
+            </div>
+            <div class="data-card">
+                <label>실내 미세먼지</label>
+                <span class="data-value" id="valPm25In">45</span> ㎍/㎥
+            </div>
+            <div class="data-card">
+                <label>실외 미세먼지</label>
+                <span class="data-value" id="valPm25Out">20</span> ㎍/㎥
+            </div>
+        </div>
+
+        <div class="result-area" id="resultMessage">
+            데이터 분석 중...
+        </div>
+    </div>
+
+    <div class="test-panel">
+        <h3>🔧 테스트 데이터 조절 수동 시뮬레이터</h3>
+        
+        <div class="slider-group">
+            <label><span>실내 CO2 농도</span> <span id="lblCo2">1200 ppm</span></label>
+            <input type="range" id="inputCo2" min="400" max="2500" value="1200">
+        </div>
+
+        <div class="slider-group">
+            <label><span>실내 초미세먼지 ($PM_{2.5}$)</span> <span id="lblPm25In">45 ㎍/㎥</span></label>
+            <input type="range" id="inputPm25In" min="0" max="150" value="45">
+        </div>
+
+        <div class="slider-group">
+            <label><span>실외 초미세먼지 ($PM_{2.5}$)</span> <span id="lblPm25Out">20 ㎍/㎥</span></label>
+            <input type="range" id="inputPm25Out" min="0" max="150" value="20">
+        </div>
+    </div>
+</div>
+
+<script>
+    // 공기질 판단 로직
+    function checkAirQuality(co2, pm25In, pm25Out) {
+        if (pm25Out > 75) {
+            return "❌ 실외 미세먼지 수치가 매우 나쁩니다! 창문을 닫고 공기청정기를 가동하세요.";
+        }
+        if (co2 > 1000 || pm25In > 35) {
+            return "🔔 실내 공기가 답답합니다. 지금 바로 창문을 열어 환기하세요!";
+        }
+        return "✅ 실내 공기질 양호. 쾌적한 상태입니다.";
+    }
+
+    // 화면 갱신 함수
+    function updateMonitor() {
+        // 슬라이더 바에서 현재 설정된 값 읽어오기
+        const co2 = parseInt(document.getElementById('inputCo2').value);
+        const pm25In = parseInt(document.getElementById('inputPm25In').value);
+        const pm25Out = parseInt(document.getElementById('inputPm25Out').value);
+
+        // 상단 대시보드 수치 업데이트
+        document.getElementById('valCo2').innerText = co2;
+        document.getElementById('valPm25In').innerText = pm25In;
+        document.getElementById('valPm25Out').innerText = pm25Out;
+
+        // 타임스탬프 생성
+        const now = new Date();
+        const timeString = now.toTimeString().split(' ')[0];
+        document.getElementById('liveTime').innerText = `[${timeString}] 현재 대기 상태 모니터링 중`;
+
+        // 결과 계산 및 출력
+        const resultMessage = checkAirQuality(co2, pm25In, pm25Out);
+        const resultArea = document.getElementById('resultMessage');
+        resultArea.innerText = resultMessage;
+
+        // 상태에 따른 왼쪽 포인트 바 색상 변경
+        if (resultMessage.includes('❌')) {
+            resultArea.style.borderLeftColor = '#ef4444';
+        } else if (resultMessage.includes('🔔')) {
+            resultArea.style.borderLeftColor = '#f59e0b';
+        } else {
+            resultArea.style.borderLeftColor = '#10b981';
+        }
+    }
+
+    // 슬라이더 조절 시 라벨 수치 즉각 반영 인터랙션
+    document.getElementById('inputCo2').addEventListener('input', (e) => {
+        document.getElementById('lblCo2').innerText = e.target.value + ' ppm';
+        updateMonitor();
+    });
+    document.getElementById('inputPm25In').addEventListener('input', (e) => {
+        document.getElementById('lblPm25In').innerText = e.target.value + ' ㎍/㎥';
+        updateMonitor();
+    });
+    document.getElementById('inputPm25Out').addEventListener('input', (e) => {
+        document.getElementById('lblPm25Out').innerText = e.target.value + ' ㎍/㎥';
+        updateMonitor();
+    });
+
+    // 5초(5000ms)마다 주기적으로 실시간 갱신 실행
+    setInterval(updateMonitor, 5000);
+
+    // 페이지 최초 로드시 즉시 1회 실행
+    updateMonitor();
+</script>
+
+</body>
+</html>
